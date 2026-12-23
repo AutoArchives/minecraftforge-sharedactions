@@ -24,6 +24,11 @@ on:
         required: false
         type: number
         default: 0
+      published_artifacts:
+        description: "Artifacts published by the build, shown on the success message (one per line)"
+        required: false
+        type: string
+        default: ""
     secrets:
       DISCORD_WEBHOOK:
         required: true
@@ -103,13 +108,14 @@ jobs:
           ref_type: ${{ github.ref_type }}
           ref_name: ${{ github.ref_name }}
           author_icon_url: ${{ inputs.author_icon_url }}
+          published_artifacts: ${{ inputs.published_artifacts }}
         with:
           result-encoding: string
           # language=js
           script: |
             'use strict';
             const capitalise = (str) => str.charAt(0).toUpperCase() + str.slice(1)
-            const { build_status, build_number, ref_type, ref_name, author_icon_url } = process.env
+            const { build_status, build_number, ref_type, ref_name, author_icon_url, published_artifacts } = process.env
             
             const title = capitalise(build_status)
             let colour
@@ -158,6 +164,13 @@ jobs:
                 json.embeds[0].fields.push({
                     name: 'Commit message',
                     value: `${context.payload.head_commit.message}`.replaceAll("'", "’")
+                })
+            }
+            
+            if (title === 'Success' && published_artifacts && published_artifacts.trim().length > 0) {
+                json.embeds[0].fields.push({
+                    name: 'Published artifacts',
+                    value: published_artifacts
                 })
             }
             
